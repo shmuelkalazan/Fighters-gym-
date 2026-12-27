@@ -3,25 +3,26 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAtomValue } from "jotai";
 import { authUserAtom } from "../../state/authAtom";
-import { getAuthHeaders } from "../../api/auth";
+import { getAuthHeaders, handleResponse } from "../../api/auth";
 import { API_URL } from "../../api/config";
+import { DashboardData, errorMessage } from "../../types/interface";
 import styles from "./AdminDashboard.module.scss";
 
 const AdminDashboard = () => {
   const { t } = useTranslation();
   const user = useAtomValue(authUserAtom);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (user?.role !== "admin") return setError(t("adminAccessRequired"));
+    // On page refresh the user is still loading - wait for it instead of showing an error
+    if (!user) return;
+    if (user.role !== "admin") return setError(t("adminAccessRequired"));
+    setError("");
     fetch(`${API_URL}/admin/dashboard`, { headers: getAuthHeaders() })
-      .then((r) => {
-        if (!r.ok) throw new Error(r.statusText);
-        return r.json();
-      })
+      .then(handleResponse)
       .then(setData)
-      .catch((e) => setError(e.message || t("loadFailed")));
+      .catch((e) => setError(errorMessage(e, t("loadFailed"))));
   }, [user, t]);
 
   if (!user) return <div className={styles.loading}>{t("loginRequired")}</div>;
@@ -46,7 +47,7 @@ const AdminDashboard = () => {
         <div className={styles.sectionCard}>
           <h3 className={styles.sectionTitle}>{t("branchesOccupancy")}</h3>
           <ul className={styles.list}>
-            {[...(data.branchesOccupancy || [])].sort((a: any, b: any) => (a.name || "").localeCompare(b.name || "")).map((b: any, index: number) => (
+            {[...(data.branchesOccupancy || [])].sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((b, index) => (
               <li key={b._id || index}>
                 <strong>{b.name}</strong>
                 <div className={styles.branchInfo}>
@@ -60,7 +61,7 @@ const AdminDashboard = () => {
         <div className={styles.sectionCard}>
           <h3 className={styles.sectionTitle}>{t("trainersOccupancy")}</h3>
           <ul className={styles.list}>
-            {[...(data.trainersOccupancy || [])].sort((a: any, b: any) => (a.trainerName || "").localeCompare(b.trainerName || "")).map((trainer: any) => (
+            {[...(data.trainersOccupancy || [])].sort((a, b) => (a.trainerName || "").localeCompare(b.trainerName || "")).map((trainer) => (
               <li key={trainer.trainerId}>
                 <strong>{trainer.trainerName}</strong>
                 <div className={styles.trainerInfo}>
@@ -74,7 +75,7 @@ const AdminDashboard = () => {
         <div className={styles.sectionCard}>
           <h3 className={styles.sectionTitle}>{t("usersLessonCounts")}</h3>
           <ul className={styles.list}>
-            {(data.usersLessons || []).slice(0, 10).map((u: any) => (
+            {(data.usersLessons || []).slice(0, 10).map((u) => (
               <li key={u._id}>
                 <strong>{u.name}</strong>
                 <div className={styles.userInfo}>

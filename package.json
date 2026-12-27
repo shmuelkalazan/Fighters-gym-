@@ -6,7 +6,11 @@
     "sync-env": "npx shx cp .env client/.env",
     "dev": "npm run sync-env && concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "build": "npm run build --prefix server && npm run build --prefix client",
-    "start": "npm run build && npm run start --prefix server"
+    "start": "npm run build && npm run start --prefix server",
+    "install-all": "npm install && npm install --prefix server && npm install --prefix client",
+    "seed": "npm run seed --prefix server",
+    "test": "npm run test --prefix server",
+    "lint": "npm run lint --prefix client"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

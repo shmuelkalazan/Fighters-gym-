@@ -225,3 +225,30 @@
     border-color: #f5c518;
   }
 }
+
+// Admin's paid / not paid toggle for regular users
+.paidToggle {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.paid {
+  background: rgba(72, 187, 120, 0.15);
+  color: #48bb78;
+  border-color: #48bb78;
+}
+
+.unpaid {
+  background: rgba(245, 101, 101, 0.15);
+  color: #f56565;
+  border-color: #f56565;
+}

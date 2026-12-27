@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { Lesson } from "../../../../types/interface";
 import LessonItem from "../LessonItem/LessonItem";
 import styles from "./LessonsSection.module.scss";

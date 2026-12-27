@@ -1,14 +1,24 @@
-import path from "path";
-import { fileURLToPath } from "url";
+import "./env.js";
 import mongoose from "mongoose";
-import dotenv from "dotenv";
-
-// Load .env from project root
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const rootEnv = path.resolve(__dirname, "../../../.env");
-dotenv.config({ path: rootEnv });
 
 const MONGO_URI = process.env.MONGO_URI;
+
+/**
+ * One-time migration for databases created before two user fields were renamed:
+ * preferredLanguege -> preferredLanguage, isPayed -> isPaid.
+ * Safe to run on every start: it only touches documents that still have the old names.
+ */
+const migrateRenamedUserFields = async () => {
+  const users = mongoose.connection.collection("users");
+  await users.updateMany(
+    { preferredLanguege: { $exists: true } },
+    { $rename: { preferredLanguege: "preferredLanguage" } }
+  );
+  await users.updateMany(
+    { isPayed: { $exists: true } },
+    { $rename: { isPayed: "isPaid" } }
+  );
+};
 
 /**
  * Connect to MongoDB database
@@ -23,6 +33,7 @@ export const connectDB = async () => {
   try {
     await mongoose.connect(MONGO_URI);
     console.log("✅ MongoDB connected");
+    await migrateRenamedUserFields();
   } catch (err) {
     console.error("❌ MongoDB connection error:", err);
     process.exit(1);

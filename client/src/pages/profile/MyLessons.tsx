@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAtomValue } from "jotai";
 import { authUserAtom } from "../../state/authAtom";
 import { cancelLesson, fetchUserWithLessons } from "../../api/lessons";
-import { Lesson } from "../../types/interface";
+import { Lesson, errorMessage } from "../../types/interface";
 import { useLessonsData } from "./hooks/useLessonsData";
 import LessonsSection from "./components/LessonsSection/LessonsSection";
 import ProgressChart from "./components/ProgressChart/ProgressChart";
@@ -27,8 +27,8 @@ const MyLessons = () => {
     setLoading(true);
     setError("");
     return fetchUserWithLessons(user)
-      .then((data: any) => setLessons(data.lessons || []))
-      .catch((err: any) => setError(err.message || t("loadFailed")))
+      .then((data: { lessons?: Lesson[] }) => setLessons(data.lessons || []))
+      .catch((err) => setError(errorMessage(err, t("loadFailed"))))
       .finally(() => setLoading(false));
   };
 
@@ -45,8 +45,8 @@ const MyLessons = () => {
       // Optimistic update + refresh to ensure server truth
       setLessons((prev) => prev.filter((l) => l._id !== lessonId));
       await load();
-    } catch (err: any) {
-      setError(err?.message || t("updateFailed"));
+    } catch (err) {
+      setError(errorMessage(err, t("updateFailed")));
     } finally {
       setCancelingId(null);
     }

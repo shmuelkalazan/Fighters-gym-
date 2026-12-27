@@ -2,6 +2,7 @@ import { Lesson } from "../models/lessons.js";
 import { User } from "../models/user.js";
 import { Branch } from "../models/branch.js";
 import mongoose from "mongoose";
+import { AppError } from "../utils/appError.js";
 
 /**
  * Get all lessons with populated coach, branch, and students
@@ -95,16 +96,16 @@ export const getLessonById = async (id: string) => {
  */
 export const createLesson = async (lessonData: any) => {
   if (!lessonData.branchId) {
-    throw new Error("Branch ID is required");
+    throw new AppError("Branch ID is required");
   }
 
   if (!mongoose.Types.ObjectId.isValid(lessonData.branchId)) {
-    throw new Error("Invalid Branch ID");
+    throw new AppError("Invalid Branch ID");
   }
 
   const branchExists = await Branch.findById(lessonData.branchId);
   if (!branchExists) {
-    throw new Error("Branch not found");
+    throw new AppError("Branch not found");
   }
 
   const newLesson = new Lesson(lessonData);
@@ -170,12 +171,12 @@ export const updateLesson = async (id: string, updates: any) => {
 
   if (updates.branchId) {
     if (!mongoose.Types.ObjectId.isValid(updates.branchId)) {
-      throw new Error("Invalid Branch ID");
+      throw new AppError("Invalid Branch ID");
     }
 
     const branchExists = await Branch.findById(updates.branchId);
     if (!branchExists) {
-      throw new Error("Branch not found");
+      throw new AppError("Branch not found");
     }
 
     if (lesson.branchId && lesson.branchId.toString() !== updates.branchId) {
@@ -189,7 +190,7 @@ export const updateLesson = async (id: string, updates: any) => {
     });
   }
 
-  const updatedLesson = await Lesson.findByIdAndUpdate(id, updates, { new: true });
+  const updatedLesson = await Lesson.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
   
   // Return with populated fields
   if (updatedLesson) {
@@ -247,12 +248,11 @@ export const deleteLesson = async (id: string) => {
     });
   }
 
-  if (lesson.students && lesson.students.length > 0) {
-    await User.updateMany(
-      { _id: { $in: lesson.students } },
-      { $pull: { lessons: lesson._id } }
-    );
-  }
+  // Remove the lesson from every user that references it (enrolled students and the coach)
+  await User.updateMany(
+    { lessons: lesson._id },
+    { $pull: { lessons: lesson._id } }
+  );
 
   const deletedLesson = await Lesson.findByIdAndDelete(id);
   return deletedLesson;

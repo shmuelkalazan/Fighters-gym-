@@ -8,12 +8,15 @@ import Home from "./pages/home/Home";
 import About from "./pages/about/About";
 import Contact from "./pages/contact/Contact";
 import Lessons from "./pages/lessons/Lessons";
-import Signup from "./pages/contact/Signup/Signup";
+import Login from "./pages/auth/Login/Login";
+import Signup from "./pages/auth/Signup/Signup";
 import MyLessons from "./pages/profile/MyLessons";
+import Profile from "./pages/profile/Profile";
 import TrainerLessons from "./pages/trainer/TrainerLessons";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import BranchesAdmin from "./pages/admin/BranchesAdmin";
 import UsersAdmin from "./pages/admin/UsersAdmin";
+import NotFound from "./pages/notFound/NotFound";
 import { authUserAtom, currentLanguageAtom } from "./state/authAtom";
 import { getCurrentUser, getAuthToken } from "./api/auth";
 
@@ -67,12 +70,15 @@ const App = () => {
             <Route path="/about" element={<About />} />
             <Route path="/lessons" element={<Lessons />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/my-lessons" element={<MyLessons />} />
             <Route path="/trainer-lessons" element={<TrainerLessons />} />
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/branches" element={<BranchesAdmin />} />
             <Route path="/admin/users" element={<UsersAdmin />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
       </BrowserRouter>

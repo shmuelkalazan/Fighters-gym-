@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchLessons, enrollInLesson, cancelLesson } from "../../api/lessons";
-import { Lesson } from "../../types/interface";
+import { Lesson, errorMessage } from "../../types/interface";
 import { AuthUser } from "../../state/authAtom";
 
 export const useLessons = (user: AuthUser | null) => {
@@ -22,8 +22,8 @@ export const useLessons = (user: AuthUser | null) => {
         setLessons(data || []);
         setError(null);
       })
-      .catch((err: any) => {
-        setError(err.message || t("somethingWentWrong"));
+      .catch((err) => {
+        setError(errorMessage(err, t("somethingWentWrong")));
         setLessons([]);
       })
       .finally(() => setLoading(false));
@@ -37,9 +37,6 @@ export const useLessons = (user: AuthUser | null) => {
       const lessonDate = new Date(lesson.date);
       if (lesson.startTime) {
         const [hours, minutes] = lesson.startTime.split(":").map(Number);
-        lessonDate.setHours(hours || 0, minutes || 0, 0, 0);
-      } else if (lesson.time) {
-        const [hours, minutes] = lesson.time.split(":").map(Number);
         lessonDate.setHours(hours || 0, minutes || 0, 0, 0);
       }
 
@@ -87,7 +84,7 @@ export const useLessons = (user: AuthUser | null) => {
 
     const getTimestamp = (l: Lesson) => {
       const d = new Date(l.date);
-      const timeStr = l.startTime || l.time || "00:00";
+      const timeStr = l.startTime || "00:00";
       const [h, m] = timeStr.split(":").map(Number);
       d.setHours(h || 0, m || 0, 0, 0);
       return d.getTime();
@@ -115,8 +112,8 @@ export const useLessons = (user: AuthUser | null) => {
             : l
         )
       );
-    } catch (err: any) {
-      const msg = err.message || "";
+    } catch (err) {
+      const msg = errorMessage(err, "");
       setError(msg.includes("capacity") || msg.includes("full") ? t("lessonFull") : (msg || t("updateFailed")));
     } finally {
       setBusyId(null);

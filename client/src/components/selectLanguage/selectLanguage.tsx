@@ -4,7 +4,7 @@ import styles from "./selectLanguage.module.scss";
 import ClickAwayListener from '../ClickAwayListener/ClickAwayListener';
 
 
-const selectLanguage = () => {
+const SelectLanguage = () => {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -13,16 +13,17 @@ const selectLanguage = () => {
                 className={styles.languageIcon}
                 height={20}
                 width={20}
-                src="img\languageIcon-removebg-preview.png"
+                src="/img/languageIcon-removebg-preview.png"
                 alt="Language icon"
                 onClick={() => setIsOpen(!isOpen)}
             />
             <ClickAwayListener onClickAway={() => setIsOpen(false)}>
-                <div></div>
-                {isOpen && <I18n />}
+                <div className={styles.dropdownWrapper}>
+                    {isOpen && <I18n onSelect={() => setIsOpen(false)} />}
+                </div>
             </ClickAwayListener>
         </div>
     );
 }
 
-export default selectLanguage;
+export default SelectLanguage;

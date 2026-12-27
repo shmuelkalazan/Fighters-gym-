@@ -7,12 +7,13 @@ import {
   deleteLessonController,
 } from "../controllers/lessonController.js";
 import { authorize } from "../middlewares/authorize.js";
-import { authenticate } from "../middlewares/auth.js";
+import { authenticate, optionalAuthenticate } from "../middlewares/auth.js";
 
 const router = Router();
 
-router.get("/", getLessons);
-router.get("/:id", getLesson);
+// Public, but the login (if any) decides whether student details are included
+router.get("/", optionalAuthenticate, getLessons);
+router.get("/:id", optionalAuthenticate, getLesson);
 
 router.post("/", authenticate, authorize("trainer"), createLessonController);
 router.put("/:id", authenticate, authorize("trainer"), updateLessonController);

@@ -8,6 +8,7 @@ export type AuthUser = {
   email: string;
   role: UserRole;
   preferredLanguage?: string;
+  isPaid?: boolean;
 };
 
 export const authUserAtom = atom<AuthUser | null>(null);
