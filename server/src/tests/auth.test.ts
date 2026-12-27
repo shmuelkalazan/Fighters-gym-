@@ -2,11 +2,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Request, Response, NextFunction } from "express";
 import { generateToken, verifyToken } from "../services/jwtService.js";
-import { authenticate, optionalAuthenticate } from "../middlewares/auth.js";
+import { createAuthenticate, createOptionalAuthenticate, RoleLookup } from "../middlewares/auth.js";
 import { authorize } from "../middlewares/authorize.js";
 
 // The JWT service reads the secret when it is called, so this is enough for the tests
 process.env.JWT_SECRET = "test-secret";
+
+/**
+ * A fake database: the role each existing user has right now.
+ * "demoted" logged in as an admin but was changed to a regular user afterwards;
+ * "deleted" is not in the database any more.
+ */
+const currentRoles: Record<string, "admin" | "trainer" | "user"> = {
+  abc: "admin",
+  u1: "user",
+  demoted: "user",
+};
+const fakeLookup: RoleLookup = async (userId) => currentRoles[userId] ?? null;
+const authenticate = createAuthenticate(fakeLookup);
+const optionalAuthenticate = createOptionalAuthenticate(fakeLookup);
 
 /** A minimal fake of Express's response that records the status and JSON body */
 const fakeResponse = () => {
@@ -28,14 +42,14 @@ const fakeResponse = () => {
 const fakeRequest = (authorization?: string, user?: Request["user"]) =>
   ({ headers: authorization ? { authorization } : {}, user }) as unknown as Request;
 
-/** Run a middleware and report whether it called next() */
-const run = (
+/** Run a middleware (sync or async) and report whether it called next() */
+const run = async (
   middleware: (req: Request, res: Response, next: NextFunction) => unknown,
   req: Request
 ) => {
   const res = fakeResponse();
   let nextCalled = false;
-  middleware(req, res as unknown as Response, () => {
+  await middleware(req, res as unknown as Response, () => {
     nextCalled = true;
   });
   return { res, nextCalled };
@@ -52,48 +66,85 @@ test("verifyToken returns null for an invalid token", () => {
   assert.equal(verifyToken("not-a-real-token"), null);
 });
 
-test("authenticate rejects a request without a token", () => {
-  const { res, nextCalled } = run(authenticate, fakeRequest());
+test("authenticate rejects a request without a token", async () => {
+  const { res, nextCalled } = await run(authenticate, fakeRequest());
   assert.equal(nextCalled, false);
   assert.equal(res.statusCode, 401);
 });
 
-test("authenticate rejects an invalid token", () => {
-  const { res, nextCalled } = run(authenticate, fakeRequest("Bearer broken"));
+test("authenticate rejects an invalid token", async () => {
+  const { res, nextCalled } = await run(authenticate, fakeRequest("Bearer broken"));
   assert.equal(nextCalled, false);
   assert.equal(res.statusCode, 401);
 });
 
-test("authenticate attaches the user for a valid token", () => {
+test("authenticate attaches the user for a valid token", async () => {
   const req = fakeRequest(`Bearer ${generateToken("abc", "admin")}`);
-  const { nextCalled } = run(authenticate, req);
+  const { nextCalled } = await run(authenticate, req);
   assert.equal(nextCalled, true);
   assert.deepEqual(req.user, { id: "abc", role: "admin" });
 });
 
-test("optionalAuthenticate lets guests through without a user", () => {
+test("authenticate uses the current role from the database, not the role in the token", async () => {
+  const req = fakeRequest(`Bearer ${generateToken("demoted", "admin")}`);
+  const { nextCalled } = await run(authenticate, req);
+  assert.equal(nextCalled, true);
+  assert.deepEqual(req.user, { id: "demoted", role: "user" });
+});
+
+test("authenticate rejects the token of a deleted user", async () => {
+  const req = fakeRequest(`Bearer ${generateToken("deleted", "admin")}`);
+  const { res, nextCalled } = await run(authenticate, req);
+  assert.equal(nextCalled, false);
+  assert.equal(res.statusCode, 401);
+  assert.equal(req.user, undefined);
+});
+
+test("authenticate answers 500 when the database lookup fails", async () => {
+  const failing = createAuthenticate(async () => {
+    throw new Error("database down");
+  });
+  const { res, nextCalled } = await run(failing, fakeRequest(`Bearer ${generateToken("abc", "admin")}`));
+  assert.equal(nextCalled, false);
+  assert.equal(res.statusCode, 500);
+});
+
+test("optionalAuthenticate lets guests through without a user", async () => {
   const req = fakeRequest();
-  const { nextCalled } = run(optionalAuthenticate, req);
+  const { nextCalled } = await run(optionalAuthenticate, req);
   assert.equal(nextCalled, true);
   assert.equal(req.user, undefined);
 });
 
-test("optionalAuthenticate attaches the user for a valid token", () => {
+test("optionalAuthenticate attaches the user for a valid token", async () => {
   const req = fakeRequest(`Bearer ${generateToken("u1", "user")}`);
-  run(optionalAuthenticate, req);
+  await run(optionalAuthenticate, req);
   assert.deepEqual(req.user, { id: "u1", role: "user" });
 });
 
-test("authorize allows only the listed roles", () => {
+test("optionalAuthenticate uses the current role from the database", async () => {
+  const req = fakeRequest(`Bearer ${generateToken("demoted", "trainer")}`);
+  await run(optionalAuthenticate, req);
+  assert.deepEqual(req.user, { id: "demoted", role: "user" });
+});
+
+test("optionalAuthenticate treats a deleted user as a guest", async () => {
+  const req = fakeRequest(`Bearer ${generateToken("deleted", "trainer")}`);
+  const { nextCalled } = await run(optionalAuthenticate, req);
+  assert.equal(nextCalled, true);
+  assert.equal(req.user, undefined);
+});
+
+test("authorize allows only the listed roles", async () => {
   const onlyAdmin = authorize("admin");
 
-  assert.equal(run(onlyAdmin, fakeRequest(undefined, { id: "1", role: "admin" })).nextCalled, true);
+  assert.equal((await run(onlyAdmin, fakeRequest(undefined, { id: "1", role: "admin" }))).nextCalled, true);
 
-  const forbidden = run(onlyAdmin, fakeRequest(undefined, { id: "2", role: "user" }));
+  const forbidden = await run(onlyAdmin, fakeRequest(undefined, { id: "2", role: "user" }));
   assert.equal(forbidden.nextCalled, false);
   assert.equal(forbidden.res.statusCode, 403);
 
-  const guest = run(onlyAdmin, fakeRequest());
+  const guest = await run(onlyAdmin, fakeRequest());
   assert.equal(guest.nextCalled, false);
   assert.equal(guest.res.statusCode, 401);
 });

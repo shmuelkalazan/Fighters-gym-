@@ -88,14 +88,32 @@ Make sure `MONGO_URI` in `.env` points to your database, then:
 npm run seed
 ```
 
-**Warning:** this deletes all existing users, branches and lessons, then creates 10 branches, 5 admins, 15 trainers, 30 users and 300 lessons.
-All seeded accounts use the password `123456`:
+**Warning:** this deletes all existing users, branches and lessons, then creates 12 branches, 5 admins, 18 trainers, 39 users and 314 lessons.
+Lesson dates are relative to the moment you run the seed (5 months back to 5 months ahead), so run it again before a demo to refresh them. The data is the same on every run.
+All seeded accounts use the password `123456`.
+
+**Bulk demo data**
 
 | Role | Emails |
 |---|---|
 | Admin | `admin1@gym.com` – `admin5@gym.com` |
 | Trainer | `trainer1@gym.com` – `trainer15@gym.com` |
-| User | `user1@gym.com` – `user30@gym.com` |
+| User | `user1@gym.com` – `user30@gym.com` (odd numbers paid, even numbers not paid) |
+
+**One account for each situation**
+
+| Email | Role | What it shows |
+|---|---|---|
+| `trainer-demo@gym.com` | trainer | Every kind of lesson: full, 1 place left, empty, no participant limit, only the required details, later today, started 2 hours ago, at a branch without a map location |
+| `trainer-past@gym.com` | trainer | Only past lessons (no upcoming) |
+| `trainer-new@gym.com` | trainer | No lessons at all (empty trainer page) |
+| `user-new@gym.com` | user | Just signed up: not paid, no lessons (empty lists and chart) |
+| `user-past@gym.com` | user | Not paid, only past lessons, one per month (progress chart) |
+| `user-upcoming@gym.com` | user | Paid, only upcoming lessons (one has 1 place left) |
+| `user-full@gym.com` | user | Registered for a full lesson (can still cancel it), plus a lesson later today |
+| `user-en@gym.com`, `user-he@gym.com`, `user-ar@gym.com`, `user-fr@gym.com`, `user-es@gym.com` | user | The interface opens in that language after login (Hebrew and Arabic right-to-left) |
+
+Branches: 10 regular branches, **Eilat** without a map location (not shown on the map), and **Modiin** with no lessons.
 
 ## Run
 
