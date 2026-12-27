@@ -28,7 +28,8 @@ const I18n = ({ onSelect }: I18nProps) => {
         if (user) {
           setUser({ ...user, preferredLanguage: lng });
         }
-      } catch (e) {
+      } catch {
+        // Saving the preference failed - the language is still changed for this session
       }
     }
     onSelect?.();

@@ -91,9 +91,13 @@ export const updateBranchController = async (req: Request, res: Response) => {
     const id = req.params.id;
     if (!id) return res.status(400).json({ message: "Branch ID is required" });
     
-    const { location, latitude, longitude, ...rest } = req.body;
-    
-    let updates: any = { ...rest };
+    const { location, latitude, longitude, name, address, phone } = req.body;
+
+    // Only these fields may be changed; the branch's lessons list is managed by the server
+    const updates: any = {};
+    if (name !== undefined) updates.name = String(name);
+    if (address !== undefined) updates.address = String(address);
+    if (phone !== undefined) updates.phone = String(phone);
     
     // Parse location string format "lat,lon"
     if (location && typeof location === 'string' && location.trim()) {

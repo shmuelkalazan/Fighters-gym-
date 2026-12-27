@@ -1,0 +1,40 @@
+.notFoundPage {
+  min-height: 100%;
+  background: #1a1a1a;
+  color: #ffffff;
+  padding: 60px 20px;
+  font-family: "Segoe UI", sans-serif;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.code {
+  font-size: 96px;
+  margin: 0;
+  color: #f5c518;
+}
+
+.title {
+  font-size: 28px;
+  margin: 10px 0 20px;
+}
+
+.text {
+  font-size: 16px;
+  color: #cccccc;
+  margin-bottom: 40px;
+}
+
+.homeLink {
+  display: inline-block;
+  padding: 12px 28px;
+  background: #f5c518;
+  color: #1a1a1a;
+  font-weight: bold;
+  text-decoration: none;
+  border-radius: 6px;
+
+  &:hover {
+    background: #e0b310;
+  }
+}

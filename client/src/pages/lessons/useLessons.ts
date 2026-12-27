@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchLessons, enrollInLesson, cancelLesson } from "../../api/lessons";
-import { Lesson } from "../../types/interface";
+import { Lesson, errorMessage } from "../../types/interface";
 import { AuthUser } from "../../state/authAtom";
 
 export const useLessons = (user: AuthUser | null) => {
@@ -22,8 +22,8 @@ export const useLessons = (user: AuthUser | null) => {
         setLessons(data || []);
         setError(null);
       })
-      .catch((err: any) => {
-        setError(err.message || t("somethingWentWrong"));
+      .catch((err) => {
+        setError(errorMessage(err, t("somethingWentWrong")));
         setLessons([]);
       })
       .finally(() => setLoading(false));
@@ -115,8 +115,8 @@ export const useLessons = (user: AuthUser | null) => {
             : l
         )
       );
-    } catch (err: any) {
-      const msg = err.message || "";
+    } catch (err) {
+      const msg = errorMessage(err, "");
       setError(msg.includes("capacity") || msg.includes("full") ? t("lessonFull") : (msg || t("updateFailed")));
     } finally {
       setBusyId(null);

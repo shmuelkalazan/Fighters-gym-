@@ -1,62 +1,88 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAtomValue } from "jotai";
 import { authUserAtom } from "../../state/authAtom";
-import { getAuthHeaders } from "../../api/auth";
+import { getAuthHeaders, handleResponse } from "../../api/auth";
 import { API_URL } from "../../api/config";
+import { AdminUser, Role, errorMessage } from "../../types/interface";
 import styles from "./UsersAdmin.module.scss";
+
+const ROLE_ORDER: Record<Role, number> = { admin: 0, trainer: 1, user: 2 };
+const EMPTY_FORM = { name: "", email: "", password: "" };
 
 const UsersAdmin = () => {
   const { t } = useTranslation();
   const admin = useAtomValue(authUserAtom);
-  const [users, setUsers] = useState<any[]>([]);
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [editId, setEditId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const load = () =>
-    fetch(`${API_URL}/users`, { headers: getAuthHeaders() })
-      .then((r) => r.json())
-      .then((data) => {
-        const roleOrder: Record<string, number> = { admin: 0, trainer: 1, user: 2 };
-        return setUsers((data || []).sort((a: any, b: any) => {
-          const roleA = roleOrder[a.role] ?? 3;
-          const roleB = roleOrder[b.role] ?? 3;
-          if (roleA !== roleB) return roleA - roleB;
-          return (a.name || "").localeCompare(b.name || "");
-        }));
-      })
-      .catch((e) => setError(e.message || t("loadFailed")));
+  const load = useCallback(
+    () =>
+      fetch(`${API_URL}/users`, { headers: getAuthHeaders() })
+        .then(handleResponse)
+        .then((data: AdminUser[]) => {
+          setUsers(
+            [...(data || [])].sort((a, b) => {
+              const roleA = ROLE_ORDER[a.role] ?? 3;
+              const roleB = ROLE_ORDER[b.role] ?? 3;
+              if (roleA !== roleB) return roleA - roleB;
+              return (a.name || "").localeCompare(b.name || "");
+            })
+          );
+        })
+        .catch((e) => setError(errorMessage(e, t("loadFailed")))),
+    [t]
+  );
 
   useEffect(() => {
-    if (admin?.role !== "admin") return setError(t("adminAccessRequired"));
+    // On page refresh the user is still loading - wait for it instead of showing an error
+    if (!admin) return;
+    if (admin.role !== "admin") return setError(t("adminAccessRequired"));
+    setError("");
     load();
-  }, [admin, t]);
+  }, [admin, t, load]);
+
+  /** Send a request, then reload the list; shows the server's error message on failure */
+  const request = async (url: string, method: string, body: unknown, fallback: string) => {
+    try {
+      await fetch(url, { method, headers: getAuthHeaders(), body: JSON.stringify(body) }).then(handleResponse);
+      setError("");
+      await load();
+      return true;
+    } catch (e) {
+      setError(errorMessage(e, fallback));
+      return false;
+    }
+  };
 
   const save = async () => {
-    try {
-      if (editId) {
-        const payload: any = { name: form.name, email: form.email };
-        if (form.password) payload.password = form.password;
-        await fetch(`${API_URL}/users/${editId}`, { method: "PUT", headers: getAuthHeaders(), body: JSON.stringify(payload) }).then((r) => r.json());
-      } else {
-        await fetch(`${API_URL}/users/signup`, { method: "POST", headers: getAuthHeaders(), body: JSON.stringify(form) }).then((r) => r.json());
-      }
-      setForm({ name: "", email: "", password: "" }); setEditId(null); load();
-    } catch (e: any) { setError(e.message || t("saveFailed")); }
+    const ok = editId
+      ? await request(
+          `${API_URL}/users/${editId}`,
+          "PUT",
+          { name: form.name, email: form.email, ...(form.password ? { password: form.password } : {}) },
+          t("saveFailed")
+        )
+      : await request(`${API_URL}/users/signup`, "POST", form, t("saveFailed"));
+    if (ok) {
+      setForm(EMPTY_FORM);
+      setEditId(null);
+    }
   };
 
-  const remove = async (id: string) => {
+  const remove = (id: string) => {
     if (!confirm(t("deleteUser"))) return;
-    await fetch(`${API_URL}/users/${id}`, { method: "DELETE", headers: getAuthHeaders() }).then((r) => r.json());
-    load();
+    return request(`${API_URL}/users/${id}`, "DELETE", undefined, t("deleteFailed"));
   };
 
-  const changeRole = async (id: string, role: string) => {
-    await fetch(`${API_URL}/users/${id}/role`, { method: "PUT", headers: getAuthHeaders(), body: JSON.stringify({ role }) }).then((r) => r.json());
-    load();
-  };
+  const changeRole = (id: string, role: string) =>
+    request(`${API_URL}/users/${id}/role`, "PUT", { role }, t("updateFailed"));
+
+  const togglePaid = (u: AdminUser) =>
+    request(`${API_URL}/users/${u._id}/paid`, "PUT", { isPaid: !u.isPaid }, t("updateFailed"));
 
   if (!admin) return <div className={styles.loading}>{t("loginRequired")}</div>;
   return (
@@ -72,17 +98,32 @@ const UsersAdmin = () => {
           <input placeholder={t("emailAddress")} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <input placeholder={t("password")} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           <button onClick={save}>{editId ? t("update") : t("create")}</button>
-          {editId && <button onClick={() => { setForm({ name: "", email: "", password: "" }); setEditId(null); }}>{t("cancel")}</button>}
+          {editId && <button onClick={() => { setForm(EMPTY_FORM); setEditId(null); }}>{t("cancel")}</button>}
         </div>
       </div>
       <ul className={styles.list}>
         {users.map((u) => (
           <li key={u._id} className={styles.listItem}>
             <strong>{u.name}</strong>
-            <span className={styles.userInfo}>{u.email} ({u.role})</span>
+            <span className={styles.userInfo}>
+              {u.email} ({u.role})
+              {u.registrationDate && (
+                <> | {t("registered")}: {new Date(u.registrationDate).toLocaleDateString()}</>
+              )}
+            </span>
             <div className={styles.buttonGroup}>
               <button className={styles.button} onClick={() => { setForm({ name: u.name, email: u.email, password: "" }); setEditId(u._id); }}>{t("edit")}</button>
               <button className={styles.button} onClick={() => remove(u._id)}>{t("delete")}</button>
+              {u.role === "user" && (
+                <button
+                  type="button"
+                  className={`${styles.paidToggle} ${u.isPaid ? styles.paid : styles.unpaid}`}
+                  onClick={() => togglePaid(u)}
+                  title={u.isPaid ? t("notPaid") : t("paid")}
+                >
+                  {u.isPaid ? `✓ ${t("paid")}` : `✗ ${t("notPaid")}`}
+                </button>
+              )}
               <select value={u.role} onChange={(e) => changeRole(u._id, e.target.value)} className={styles.select}>
                 <option value="user">{t("userRole")}</option>
                 <option value="trainer">{t("trainerRole")}</option>

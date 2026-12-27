@@ -55,11 +55,12 @@ export const useWeather = () => {
           const data: WeatherData = await response.json();
           setWeather(data);
           setError(null);
-        } catch (err: any) {
-          if (err.message?.includes("Failed to fetch") || err.message?.includes("NetworkError")) {
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          if (message.includes("Failed to fetch") || message.includes("NetworkError")) {
             setError(t("weatherNetworkError"));
           } else {
-            setError(`${t("weatherLoadError")}: ${err.message || err}`);
+            setError(`${t("weatherLoadError")}: ${message}`);
           }
         } finally {
           setLoading(false);

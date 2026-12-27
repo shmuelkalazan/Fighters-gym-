@@ -27,3 +27,18 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
   req.user = { id: decoded.userId, role: decoded.role };
   next();
 };
+
+/**
+ * Optional authentication middleware
+ * Attaches the user to the request when a valid token is sent,
+ * but lets the request continue as a guest otherwise (for public routes)
+ */
+export const optionalAuthenticate = (req: Request, _res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith('Bearer ') ? authHeader.split(' ')[1] : undefined;
+  const decoded = token ? verifyToken(token) : null;
+  if (decoded) {
+    req.user = { id: decoded.userId, role: decoded.role };
+  }
+  next();
+};

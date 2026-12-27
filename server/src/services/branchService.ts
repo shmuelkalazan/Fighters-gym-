@@ -36,7 +36,7 @@ export const updateBranch = async (
   updates: Partial<IBranch>
 ): Promise<IBranch | null> => {
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  return Branch.findByIdAndUpdate(id, updates, { new: true });
+  return Branch.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
 };
 
 /**

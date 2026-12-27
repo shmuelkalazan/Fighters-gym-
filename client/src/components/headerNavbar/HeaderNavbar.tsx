@@ -20,11 +20,13 @@ const HeaderNavbar = ({ isSidebarOpen = false, closeSidebar }: HeaderNavbarProps
     { id: "home", label: t("home"), path: "/" },
     { id: "about", label: t("about"), path: "/about" },
     { id: "lessons", label: t("lessons"), path: "/lessons" },
-    ...(!user ? [{ id: "contact", label: t("login"), path: "/contact" }] : []),
+    { id: "contact", label: t("contact"), path: "/contact" },
+    ...(!user ? [{ id: "login", label: t("login"), path: "/login" }] : []),
     ...(!user ? [{ id: "signup", label: t("register"), path: "/signup" }] : []),
     ...(user?.role === "user" ? [{ id: "my-lessons", label: t("myLessons"), path: "/my-lessons" }] : []),
     ...(user?.role === "trainer" ? [{ id: "trainer-lessons", label: t("trainer"), path: "/trainer-lessons" }] : []),
     ...(user?.role === "admin" ? [{ id: "admin", label: t("admin"), path: "/admin" }] : []),
+    ...(user ? [{ id: "profile", label: t("profile"), path: "/profile" }] : []),
   ], [t, user]);
 
   useEffect(() => {

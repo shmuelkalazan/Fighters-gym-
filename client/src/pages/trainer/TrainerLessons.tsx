@@ -4,7 +4,7 @@ import { useAtomValue } from "jotai";
 import { authUserAtom } from "../../state/authAtom";
 import { createLesson, deleteLesson, fetchLessons, updateLesson } from "../../api/lessons";
 import { fetchBranches } from "../../api/branches";
-import { Lesson, Branch } from "../../types/interface";
+import { Lesson, Branch, errorMessage } from "../../types/interface";
 import TimeSelector from "../../components/TimeSelector/TimeSelector";
 import styles from "./TrainerLessons.module.scss";
 
@@ -16,16 +16,19 @@ const TrainerLessons = () => {
   const [form, setForm] = useState({ title: "", date: "", startTime: "", type: "", branchId: "", maxParticipants: "" });
   const [editId, setEditId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const getCoachId = (l: Lesson) => (typeof l.coachId === "string" ? l.coachId : (l as any).coachId?._id);
+  const getCoachId = (l: Lesson) => (typeof l.coachId === "string" ? l.coachId : l.coachId?._id);
   const isPast = (l: Lesson) => {
-    const d = new Date(l.date as any);
+    const d = new Date(l.date);
     const t = (l.startTime || l.time || "00:00").split(":"); d.setHours(Number(t[0]) || 0, Number(t[1]) || 0, 0, 0);
     return d.getTime() < Date.now();
   };
 
   useEffect(() => {
-    if (user?.role !== "trainer") return setError(t("trainerAccessRequired"));
-    
+    // On page refresh the user is still loading - wait for it instead of showing an error
+    if (!user) return;
+    if (user.role !== "trainer") return setError(t("trainerAccessRequired"));
+    setError("");
+
     Promise.all([
       fetchLessons(),
       fetchBranches()
@@ -34,7 +37,7 @@ const TrainerLessons = () => {
         setLessons(lessonsData.filter((l) => getCoachId(l) === user.id));
         setBranches(branchesData);
       })
-      .catch((e) => setError(e.message || t("loadFailed")));
+      .catch((e) => setError(errorMessage(e, t("loadFailed"))));
   }, [user, t]);
 
   const handleSave = async () => {
@@ -59,25 +62,26 @@ const TrainerLessons = () => {
       setForm({ title: "", date: "", startTime: "", type: "", branchId: "", maxParticipants: "" });
       setEditId(null);
       setError("");
-    } catch (e: any) {
-      setError(e.message || t("saveFailed"));
+    } catch (e) {
+      setError(errorMessage(e, t("saveFailed")));
     }
   };
 
   const handleDelete = async (id?: string) => {
-    if (!id) return; 
-    try { 
+    if (!id) return;
+    if (!confirm(t("confirmDeleteLesson"))) return;
+    try {
       await deleteLesson(id); 
       setLessons((p) => p.filter((l) => l._id !== id)); 
     }
-    catch (e: any) { 
-      setError(e.message || t("deleteFailed")); 
+    catch (e) {
+      setError(errorMessage(e, t("deleteFailed")));
     }
   };
 
   if (!user) return <div className={styles.loading}>{t("loginRequired")}</div>;
   const getTimestamp = (l: Lesson) => {
-    const d = new Date(l.date as any);
+    const d = new Date(l.date);
     const t = (l.startTime || l.time || "00:00").split(":");
     d.setHours(Number(t[0]) || 0, Number(t[1]) || 0, 0, 0);
     return d.getTime();

@@ -52,7 +52,7 @@ const Signup = () => {
             <input type="email" placeholder={t("emailAddress")} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           </div>
           <div className={styles.inputGroup}>
-            <input type="password" placeholder={t("password")} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+            <input type="password" placeholder={t("password")} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />
           </div>
           {error && <p className={`${styles.subtitle} ${styles.error}`}>{error}</p>}
           <button className={styles.loginBtn} type="submit" disabled={loading}>
@@ -60,7 +60,7 @@ const Signup = () => {
           </button>
         </form>
         <p className={styles.register}>
-          {t("alreadyHaveAccount")} <Link to="/contact">{t("login")}</Link>
+          {t("alreadyHaveAccount")} <Link to="/login">{t("login")}</Link>
         </p>
       </div>
     </div>

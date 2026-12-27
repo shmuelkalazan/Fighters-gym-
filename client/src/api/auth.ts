@@ -5,8 +5,9 @@ type SignupPayload = Credentials & { name: string };
 
 /**
  * Handle API response and parse JSON
+ * Throws the server's error message when the request failed
  */
-const handleResponse = async (res: Response) => {
+export const handleResponse = async (res: Response) => {
   let data;
   try {
     const text = await res.text();
@@ -77,6 +78,25 @@ export const getAuthHeaders = (): HeadersInit => {
   }
   
   return headers;
+};
+
+export type ProfileUpdate = {
+  name?: string;
+  email?: string;
+  currentPassword?: string;
+  newPassword?: string;
+};
+
+/**
+ * Update the logged-in user's own name, email and/or password
+ */
+export const updateProfile = async (payload: ProfileUpdate) => {
+  const response = await fetch(`${API_URL}/users/me`, {
+    method: "PUT",
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(response);
 };
 
 export const getCurrentUser = async () => {

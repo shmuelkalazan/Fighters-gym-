@@ -1,30 +1,37 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAtomValue } from "jotai";
 import { authUserAtom } from "../../state/authAtom";
-import { getAuthHeaders } from "../../api/auth";
+import { getAuthHeaders, handleResponse } from "../../api/auth";
 import { API_URL } from "../../api/config";
+import { Branch, errorMessage } from "../../types/interface";
 import styles from "./BranchesAdmin.module.scss";
 
 const BranchesAdmin = () => {
   const { t } = useTranslation();
   const user = useAtomValue(authUserAtom);
-  const [branches, setBranches] = useState<any[]>([]);
+  const [branches, setBranches] = useState<Branch[]>([]);
   const [form, setForm] = useState({ name: "", address: "", phone: "", location: "" });
   const [editId, setEditId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const load = () =>
-    fetch(`${API_URL}/branches`, { headers: getAuthHeaders() })
-      .then((r) => r.json())
-      .then(setBranches)
-      .catch((e) => setError(e.message || t("loadFailed")));
+  const load = useCallback(
+    () =>
+      fetch(`${API_URL}/branches`, { headers: getAuthHeaders() })
+        .then(handleResponse)
+        .then(setBranches)
+        .catch((e) => setError(errorMessage(e, t("loadFailed")))),
+    [t]
+  );
 
   useEffect(() => {
-    if (user?.role !== "admin") return setError(t("adminAccessRequired"));
+    // On page refresh the user is still loading - wait for it instead of showing an error
+    if (!user) return;
+    if (user.role !== "admin") return setError(t("adminAccessRequired"));
+    setError("");
     load();
-  }, [user, t]);
+  }, [user, t, load]);
 
   const save = async () => {
     try {
@@ -53,18 +60,26 @@ const BranchesAdmin = () => {
       
       const url = editId ? `${API_URL}/branches/${editId}` : `${API_URL}/branches`;
       const method = editId ? "PUT" : "POST";
-      await fetch(url, { method, headers: getAuthHeaders(), body: JSON.stringify(payload) }).then((r) => r.json());
+      await fetch(url, { method, headers: getAuthHeaders(), body: JSON.stringify(payload) }).then(handleResponse);
       setForm({ name: "", address: "", phone: "", location: "" });
       setEditId(null);
+      setError("");
       load();
-    } catch (e: any) {
-      setError(e.message || t("saveFailed"));
+    } catch (e) {
+      setError(errorMessage(e, t("saveFailed")));
     }
   };
 
   const remove = async (id: string) => {
-    await fetch(`${API_URL}/branches/${id}`, { method: "DELETE", headers: getAuthHeaders() }).then((r) => r.json());
-    load();
+    // Deleting a branch also deletes all of its lessons, so ask first
+    if (!confirm(t("confirmDeleteBranch"))) return;
+    try {
+      await fetch(`${API_URL}/branches/${id}`, { method: "DELETE", headers: getAuthHeaders() }).then(handleResponse);
+      setError("");
+      load();
+    } catch (e) {
+      setError(errorMessage(e, t("deleteFailed")));
+    }
   };
 
   if (!user) return <div className={styles.loading}>{t("loginRequired")}</div>;
@@ -89,7 +104,7 @@ const BranchesAdmin = () => {
         </div>
       </div>
       <ul className={styles.list}>
-        {[...branches].sort((a: any, b: any) => (a.name || "").localeCompare(b.name || "")).map((b) => (
+        {[...branches].sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((b) => (
           <li key={b._id} className={styles.listItem}>
             <strong>{b.name}</strong>
             <span className={styles.branchInfo}>{b.address} ({b.phone})</span>

@@ -58,7 +58,7 @@ const seedDatabase = async () => {
         password: hashedPassword,
         role: "admin",
         registrationDate: new Date(),
-        isPayed: true,
+        isPaid: true,
       }))
     );
 
@@ -87,7 +87,7 @@ const seedDatabase = async () => {
         password: hashedPassword,
         role: "trainer",
         registrationDate: new Date(),
-        isPayed: true,
+        isPaid: true,
       }))
     );
 
@@ -131,7 +131,7 @@ const seedDatabase = async () => {
         password: hashedPassword,
         role: "user",
         registrationDate: new Date(),
-        isPayed: i % 2 === 0,
+        isPaid: i % 2 === 0,
       }))
     );
 
