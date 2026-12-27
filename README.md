@@ -1,5 +1,7 @@
 # Fighters – Gym Lessons Management
 
+[![CI](https://github.com/shmuelkalazan/Michlala-leminhal-finel-project/actions/workflows/ci.yml/badge.svg)](https://github.com/shmuelkalazan/Michlala-leminhal-finel-project/actions/workflows/ci.yml)
+
 A full-stack web app for a chain of martial-arts / fitness gyms ("Fighters").
 Members browse and register for lessons, trainers manage their own lessons, and admins manage users, branches and payments.
 The interface is available in 5 languages (English, Hebrew, Arabic, French, Spanish), including right-to-left layout.
@@ -14,6 +16,29 @@ The interface is available in 5 languages (English, Hebrew, Arabic, French, Span
 | **Admin** | Dashboard with totals and occupancy per branch, trainer and user; manage users (create, edit, delete, change role, **mark as paid / not paid**); manage branches (create, edit, delete, map location) |
 
 Every logged-in user can change their name, email and password on the **Profile** page, and the chosen interface language is saved to their account.
+
+## Technical highlights
+
+**Security and permissions**
+
+- **The role is checked against the database on every request.** The JWT says who the user is, but their current role comes from the database ([auth.ts](server/src/middlewares/auth.ts)). If an admin demotes or deletes someone, that person loses access on their next request, without waiting for the token to expire.
+- **No mass assignment.** A trainer's lesson request goes through an allow-list of fields, so the coach and the registered students can never be set from the request body ([lessonController.ts](server/src/controllers/lessonController.ts)). Signup always creates a regular user, whatever role is sent.
+- **Student privacy.** Lessons are public, but students' names and emails go only to trainers and admins. Everyone else gets ids only: enough to show the participant count and "am I registered".
+- **No data leaks in responses.** Password hashes are never loaded unless needed (`select: false`) and are stripped from JSON. A single error helper maps validation, bad-id and duplicate-email errors to 400 / 409 and hides internal details behind a generic 500 ([appError.ts](server/src/utils/appError.ts)).
+
+**Data correctness**
+
+- **Race-safe lesson registration.** The capacity check and the registration are one atomic MongoDB update, so two users registering at the same moment can never both take the last place ([userService.ts](server/src/services/userService.ts)).
+- **Cascading deletes.** Deleting a user, lesson or branch also removes every reference to it (students, coaches, branch lesson lists), so the data never points to records that no longer exist.
+
+**Engineering**
+
+- **Layered server:** routes → controllers → services → models, with input validation in one place.
+- **Testable by design:** the authentication middleware takes its role lookup as a parameter, so the tests run against a fake database. The tests cover authentication, authorization, validation, error handling and lesson privacy.
+- **CI:** every push and pull request runs the server build and tests and the client lint and build on GitHub Actions.
+- **Internationalization:** 5 languages with right-to-left layout for Hebrew and Arabic. The chosen language is saved to the account and restored at login.
+- **One server in production:** the Express server also serves the built React app. Page loads (which ask for HTML) get the app, and API calls on the same paths reach the API.
+- **Seed data for every situation:** one command creates demo data plus one account per edge case (full lesson, empty trainer, only past lessons, each language), so every screen can be checked quickly.
 
 ## Tech stack
 
