@@ -1,6 +1,6 @@
 # Fighters – Gym Lessons Management
 
-[![CI](https://github.com/shmuelkalazan/Michlala-leminhal-finel-project/actions/workflows/ci.yml/badge.svg)](https://github.com/shmuelkalazan/Michlala-leminhal-finel-project/actions/workflows/ci.yml)
+[![CI](https://github.com/shmuelkalazan/Fighters-gym-/actions/workflows/ci.yml/badge.svg)](https://github.com/shmuelkalazan/Fighters-gym-/actions/workflows/ci.yml)
 
 A full-stack web app for a chain of martial-arts / fitness gyms ("Fighters").
 Members browse and register for lessons, trainers manage their own lessons, and admins manage users, branches and payments.
