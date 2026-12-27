@@ -1,5 +1,18 @@
 import { Request, Response } from "express";
+import mongoose from "mongoose";
 import * as lessonService from "../services/lessonService.js";
+import { Lesson } from "../models/lessons.js";
+
+/**
+ * Check whether the given user is the coach of the lesson.
+ * Returns null if the lesson does not exist.
+ */
+const isLessonOwner = async (lessonId: string, userId?: string): Promise<boolean | null> => {
+  if (!mongoose.Types.ObjectId.isValid(lessonId)) return null;
+  const lesson = await Lesson.findById(lessonId).select("coachId");
+  if (!lesson) return null;
+  return !!userId && lesson.coachId.toString() === userId;
+};
 
 /**
  * Get all lessons
@@ -37,13 +50,13 @@ export const getLesson = async (req: Request, res: Response) => {
 
 /**
  * Create a new lesson
- * Uses authenticated user's ID as coachId if not provided
+ * The coach is always the authenticated trainer
  */
 export const createLessonController = async (req: Request, res: Response) => {
   try {
     const lessonData = {
       ...req.body,
-      coachId: req.body.coachId || req.user?.id,
+      coachId: req.user?.id,
     };
     
     if (!lessonData.coachId) {
@@ -66,7 +79,13 @@ export const updateLessonController = async (req: Request, res: Response) => {
     if (!id) {
       return res.status(400).json({ message: "Lesson ID is required" });
     }
-    const updatedLesson = await lessonService.updateLesson(id, req.body);
+    const owner = await isLessonOwner(id, req.user?.id);
+    if (owner === null) return res.status(404).json({ message: "Lesson not found" });
+    if (!owner) return res.status(403).json({ message: "You can only edit your own lessons" });
+
+    // The coach and enrolled students cannot be changed through this endpoint
+    const { coachId, students, ...updates } = req.body;
+    const updatedLesson = await lessonService.updateLesson(id, updates);
     if (!updatedLesson) {
       return res.status(404).json({ message: "Lesson not found" });
     }
@@ -85,6 +104,10 @@ export const deleteLessonController = async (req: Request, res: Response) => {
     if (!id) {
       return res.status(400).json({ message: "Lesson ID is required" });
     }
+    const owner = await isLessonOwner(id, req.user?.id);
+    if (owner === null) return res.status(404).json({ message: "Lesson not found" });
+    if (!owner) return res.status(403).json({ message: "You can only delete your own lessons" });
+
     const deletedLesson = await lessonService.deleteLesson(id);
     if (!deletedLesson) {
       return res.status(404).json({ message: "Lesson not found" });

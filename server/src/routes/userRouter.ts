@@ -21,7 +21,7 @@ router.post("/signup", createUserController);
 router.post("/login", loginController); 
 
 router.get("/me", authenticate, getCurrentUser);
-router.get("/", authenticate, getUsers);
+router.get("/", authenticate, authorize("admin"), getUsers);
 router.get("/:id", authenticate, getUser);
 router.post("/add-lesson", authenticate, addLessonController);
 router.post("/remove-lesson", authenticate, removeLessonController);

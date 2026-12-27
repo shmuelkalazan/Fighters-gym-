@@ -66,15 +66,16 @@ export const getCurrentUser = async (req: Request, res: Response) => {
 /**
  * Create a new user (signup)
  * Generates JWT token for auto-login
+ * Public signup always creates a regular "user" — roles are changed only by an admin
  */
 export const createUserController = async (req: Request, res: Response) => {
   try {
-    const { name, email, password, role } = req.body;
-    
+    const { name, email, password } = req.body;
+
     if (!name || !email || !password) {
       return res.status(400).json({ message: "Name, email, and password are required" });
     }
-    const newUser = await userService.registerUser({ name, email, password, role });
+    const newUser = await userService.registerUser({ name, email, password, role: "user" });
     const token = generateToken(newUser.id, newUser.role);
     
     res.status(201).json({
@@ -214,6 +215,10 @@ export const setUserLanguageController = async (req: Request, res: Response) => 
     if (!language) return res.status(400).json({ message: "language is required" });
     const id = req.params.id;
     if (!id) return res.status(400).json({ message: "User ID is required" });
+    // Users may change only their own language; admins may change anyone's
+    if (!req.user || (req.user.id !== id && req.user.role !== "admin")) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
     const updated = await userService.setUserLanguage(id, language);
     if (!updated) return res.status(404).json({ message: "User not found" });
     res.status(200).json(updated);

@@ -1,3 +1,4 @@
+import "./config/env.js"; // must stay first: loads .env before other modules read it
 import express from "express";
 import cors from "cors";
 import userRouter from "./routes/userRouter.js";
@@ -5,9 +6,6 @@ import lessonRouter from "./routes/lessonsRouter.js";
 import branchRouter from "./routes/branchRouter.js";
 import adminRouter from "./routes/adminRouter.js";
 import { connectDB } from "./config/db.js";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
