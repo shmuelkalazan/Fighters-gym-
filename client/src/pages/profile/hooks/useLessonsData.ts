@@ -34,7 +34,7 @@ export const useLessonsData = (lessons: Lesson[]): UseLessonsDataReturn => {
 
     const getTimestamp = (l: Lesson) => {
       const d = l.date ? new Date(l.date) : new Date(0);
-      const timeStr = l.startTime || l.time || "00:00";
+      const timeStr = l.startTime || "00:00";
       const [h, m] = timeStr.split(":").map(Number);
       d.setHours(h || 0, m || 0, 0, 0);
       return d.getTime();

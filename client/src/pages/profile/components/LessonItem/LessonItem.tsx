@@ -15,7 +15,7 @@ const LessonItem = ({ lesson, isPast, onCancel, isCanceling }: LessonItemProps) 
   return (
     <li className={`${styles.listItem} ${isPast ? styles.pastLesson : ''}`}>
       <div className={styles.lessonHeader}>
-        <div className={styles.lessonTitle}>{lesson.title || lesson.name}</div>
+        <div className={styles.lessonTitle}>{lesson.title}</div>
         {!isPast && onCancel && (
           <button
             type="button"
@@ -43,7 +43,7 @@ const LessonItem = ({ lesson, isPast, onCancel, isCanceling }: LessonItemProps) 
           {lesson.date ? new Date(lesson.date).toLocaleDateString() : "-"}
         </div>
         <div>
-          <strong>{t("time")}:</strong> {lesson.startTime || lesson.time || "-"}
+          <strong>{t("time")}:</strong> {lesson.startTime || "-"}
         </div>
 
         {lesson.branchId && typeof lesson.branchId === "object" && (

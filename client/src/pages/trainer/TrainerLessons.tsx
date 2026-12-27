@@ -19,7 +19,7 @@ const TrainerLessons = () => {
   const getCoachId = (l: Lesson) => (typeof l.coachId === "string" ? l.coachId : l.coachId?._id);
   const isPast = (l: Lesson) => {
     const d = new Date(l.date);
-    const t = (l.startTime || l.time || "00:00").split(":"); d.setHours(Number(t[0]) || 0, Number(t[1]) || 0, 0, 0);
+    const t = (l.startTime || "00:00").split(":"); d.setHours(Number(t[0]) || 0, Number(t[1]) || 0, 0, 0);
     return d.getTime() < Date.now();
   };
 
@@ -82,7 +82,7 @@ const TrainerLessons = () => {
   if (!user) return <div className={styles.loading}>{t("loginRequired")}</div>;
   const getTimestamp = (l: Lesson) => {
     const d = new Date(l.date);
-    const t = (l.startTime || l.time || "00:00").split(":");
+    const t = (l.startTime || "00:00").split(":");
     d.setHours(Number(t[0]) || 0, Number(t[1]) || 0, 0, 0);
     return d.getTime();
   };
@@ -132,9 +132,9 @@ const TrainerLessons = () => {
         <ul className={styles.list}>
           {upcoming.map((l) => (
             <li key={l._id} className={styles.listItem}>
-              <strong>{l.title || l.name}</strong>
+              <strong>{l.title}</strong>
               <span className={styles.lessonInfo}>
-                {new Date(l.date).toLocaleDateString()} {l.startTime || l.time || ""} | {t("students")}: {l.students?.length || 0}{l.maxParticipants != null ? ` / ${l.maxParticipants}` : ""}
+                {new Date(l.date).toLocaleDateString()} {l.startTime || ""} | {t("students")}: {l.students?.length || 0}{l.maxParticipants != null ? ` / ${l.maxParticipants}` : ""}
                 {l.branchId && typeof l.branchId === 'object' && (
                   <> | {t("location")}: {l.branchId.address} | {t("phone")}: {l.branchId.phone}</>
                 )}
@@ -142,7 +142,7 @@ const TrainerLessons = () => {
               <div className={styles.buttonGroup}>
                 <button className={styles.button} onClick={() => { 
                   const branchId = typeof l.branchId === "string" ? l.branchId : l.branchId?._id || "";
-                  setForm({ title: l.title || l.name || "", date: (l.date as string).slice(0,10), startTime: l.startTime || l.time || "", type: l.type || "", branchId, maxParticipants: String(l.maxParticipants || "") }); 
+                  setForm({ title: l.title || "", date: (l.date as string).slice(0,10), startTime: l.startTime || "", type: l.type || "", branchId, maxParticipants: String(l.maxParticipants || "") }); 
                   setEditId(l._id || null); 
                 }}>{t("edit")}</button>
                 <button className={styles.button} onClick={() => handleDelete(l._id)}>{t("delete")}</button>
@@ -158,9 +158,9 @@ const TrainerLessons = () => {
         <ul className={styles.list}>
           {done.map((l) => (
             <li key={l._id} className={`${styles.listItem} ${styles.completed}`}>
-              <strong>{l.title || l.name}</strong>
+              <strong>{l.title}</strong>
               <span className={styles.lessonInfo}>
-                {new Date(l.date).toLocaleDateString()} {l.startTime || l.time || ""} | {t("students")}: {l.students?.length || 0}{l.maxParticipants != null ? ` / ${l.maxParticipants}` : ""}
+                {new Date(l.date).toLocaleDateString()} {l.startTime || ""} | {t("students")}: {l.students?.length || 0}{l.maxParticipants != null ? ` / ${l.maxParticipants}` : ""}
                 {l.branchId && typeof l.branchId === 'object' && (
                   <> | {t("location")}: {l.branchId.address} | {t("phone")}: {l.branchId.phone}</>
                 )}
@@ -168,7 +168,7 @@ const TrainerLessons = () => {
               <div className={styles.buttonGroup}>
                 <button className={styles.button} onClick={() => { 
                   const branchId = typeof l.branchId === "string" ? l.branchId : l.branchId?._id || "";
-                  setForm({ title: l.title || l.name || "", date: (l.date as string).slice(0,10), startTime: l.startTime || l.time || "", type: l.type || "", branchId, maxParticipants: String(l.maxParticipants || "") }); 
+                  setForm({ title: l.title || "", date: (l.date as string).slice(0,10), startTime: l.startTime || "", type: l.type || "", branchId, maxParticipants: String(l.maxParticipants || "") }); 
                   setEditId(l._id || null); 
                 }}>{t("edit")}</button>
                 <button className={styles.button} onClick={() => handleDelete(l._id)}>{t("delete")}</button>
@@ -186,7 +186,7 @@ const TrainerLessons = () => {
             {lessons.map((l, idx) => (
               <div key={`${l._id}-${idx}`} className={styles.chartItem}>
                 <div className={styles.bar} style={{ height: `${(l.students?.length || 0) * 12}px` }} />
-                <small className={styles.chartLabel}>{l.title || l.name || t("lessons")}</small>
+                <small className={styles.chartLabel}>{l.title || t("lessons")}</small>
               </div>
             ))}
           </div>

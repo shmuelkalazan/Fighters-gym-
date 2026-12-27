@@ -38,9 +38,6 @@ export const useLessons = (user: AuthUser | null) => {
       if (lesson.startTime) {
         const [hours, minutes] = lesson.startTime.split(":").map(Number);
         lessonDate.setHours(hours || 0, minutes || 0, 0, 0);
-      } else if (lesson.time) {
-        const [hours, minutes] = lesson.time.split(":").map(Number);
-        lessonDate.setHours(hours || 0, minutes || 0, 0, 0);
       }
 
       return lessonDate >= now;
@@ -87,7 +84,7 @@ export const useLessons = (user: AuthUser | null) => {
 
     const getTimestamp = (l: Lesson) => {
       const d = new Date(l.date);
-      const timeStr = l.startTime || l.time || "00:00";
+      const timeStr = l.startTime || "00:00";
       const [h, m] = timeStr.split(":").map(Number);
       d.setHours(h || 0, m || 0, 0, 0);
       return d.getTime();

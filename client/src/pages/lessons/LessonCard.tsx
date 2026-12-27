@@ -32,14 +32,14 @@ const LessonCard: React.FC<LessonCardProps> = ({
   return (
     <div className={styles.lessonCard}>
       <div className={styles.lessonHeader}>
-        <h2 className={styles.lessonTitle}>{lesson.title || lesson.name}</h2>
+        <h2 className={styles.lessonTitle}>{lesson.title}</h2>
         {lesson.type && <span className={styles.lessonType}>{lesson.type}</span>}
       </div>
 
       <div className={styles.lessonInfo}>
         <p><strong>{t("coach")}:</strong> {lesson.coachName}</p>
         <p><strong>{t("date")}:</strong> {new Date(lesson.date).toLocaleDateString()}</p>
-        <p><strong>{t("time")}:</strong> {lesson.startTime || lesson.time}</p>
+        <p><strong>{t("time")}:</strong> {lesson.startTime}</p>
         {lesson.branchId && typeof lesson.branchId === "object" && lesson.branchId.address && (
           <>
             <p><strong>{t("location") || "Location"}:</strong> {lesson.branchId.address}</p>
